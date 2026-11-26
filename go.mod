@@ -3,7 +3,7 @@ module github.com/EdgeCDN-X/edgecdnx-sdk-go
 go 1.26.0
 
 require (
-	github.com/EdgeCDN-X/edgecdnx-controller v1.5.0
+	github.com/EdgeCDN-X/edgecdnx-controller v1.6.0
 	k8s.io/apimachinery v0.36.1
 )
 
