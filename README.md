@@ -49,20 +49,22 @@ func main() {
 }
 ```
 
-Responses reuse the EdgeCDN-X custom resource types from
+Resource responses reuse the EdgeCDN-X custom resource types from
 [`edgecdnx-controller/api/v1alpha1`](https://github.com/EdgeCDN-X/edgecdnx-controller),
-so fields match exactly what the API returns.
+so fields match what the API returns. Analytics and service status responses use
+SDK types matching their API payloads.
 
 ## Resources
 
 | Service                      | Operations                      | Endpoint                                                         |
 | ---------------------------- | ------------------------------- | ---------------------------------------------------------------- |
 | `client.Projects`            | List, Get, Create               | `/projects`                                                      |
-| `client.Zones`               | List, Create, Delete            | `/project/{project}/zones`                                       |
-| `client.DNSRecords`          | List, Get, Create, Update, Delete | `/project/{project}/zones/{zone}/dns-endpoints`                |
+| `client.Zones`               | List, Create, Delete, Analytics | `/project/{project}/zones`                                       |
+| `client.DNSRecords`          | List, Get, Create, Update, Delete, Analytics | `/project/{project}/zones/{zone}/dns-endpoints`     |
 | `client.APIKeys`             | List, Get, Create, Update, Delete | `/project/{project}/apikeys`                                   |
 | `client.Locations`           | List, Get, Create, Update, Delete | `/project/{project}/locations`                                 |
 | `client.HealthCheckProfiles` | List, Get, Create, Update, Delete | `/project/{project}/healthcheckprofiles`                       |
+| `client.Services`            | List, Create, Update, Delete, Status, Analytics, Purge, signing keys, host aliases | `/project/{project}/services` |
 
 Notes:
 
@@ -82,6 +84,15 @@ Notes:
 - **Locations** — `CreateLocationRequest.BaseDomain` and
   `UpdateLocationRequest.BaseDomain` configure or clear a location's base
   domain. Node groups support `NodeSelector`, and their nodes support `Cname`.
+- **Services** — initial signing key values are returned only on creation;
+  newly generated signing key values are returned only by `CreateSigningKey`.
+  The API omits certificate private keys and existing signing key values from
+  other responses. A successful purge confirms acceptance, not completion.
+  `ServiceCORS.AllowedHeaders` and `ServicePath.Rewrites` distinguish an
+  omitted value from an explicit empty list.
+- **Analytics** — `AnalyticsOptions` accepts optional RFC3339-compatible `From`
+  and `To` times; the API supplies defaults and may align returned time bounds.
+  Nullable cache ratios and DNS latencies are represented by pointers.
 
 ### Examples
 
@@ -116,6 +127,23 @@ key, err := client.APIKeys.Create(ctx, project.Name, edgecdnx.CreateAPIKeyReques
 var update edgecdnx.UpdateAPIKeyRequest
 update.ClearExpiry()
 _, err = client.APIKeys.Update(ctx, project.Name, key.ID, update)
+
+// Create a CDN service using a static origin.
+cdn, err := client.Services.Create(ctx, project.Name, edgecdnx.CreateServiceRequest{
+	Name: "Images", OriginType: "static", Cache: "default",
+	StaticOrigin: &edgecdnx.StaticOrigin{
+		Upstream: "origin.example.com", HostHeader: "origin.example.com",
+		Port: 443, Scheme: "Https",
+	},
+})
+
+// Inspect DNS analytics using the API's default time range.
+analytics, err := client.Zones.Analytics(ctx, project.Name, zone.Name, edgecdnx.AnalyticsOptions{})
+
+// Request a service-wide purge; this does not wait for cache nodes to apply it.
+service, err := client.Services.Purge(ctx, project.Name, cdn.Name, &edgecdnx.CachePurgeRequest{
+	Description: "content updated",
+})
 ```
 
 ### Error handling

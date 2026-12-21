@@ -92,6 +92,8 @@ type Client struct {
 	Locations *LocationsService
 	// HealthCheckProfiles manages health check profiles within a project.
 	HealthCheckProfiles *HealthCheckProfilesService
+	// Services manages CDN services within a project.
+	Services *ServicesService
 }
 
 // Option customizes a Client.
@@ -153,6 +155,7 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 	c.APIKeys = &APIKeysService{client: c}
 	c.Locations = &LocationsService{client: c}
 	c.HealthCheckProfiles = &HealthCheckProfilesService{client: c}
+	c.Services = &ServicesService{client: c}
 	return c, nil
 }
 

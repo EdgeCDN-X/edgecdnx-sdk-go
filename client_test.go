@@ -13,6 +13,7 @@ import (
 type recordedRequest struct {
 	Method string
 	Path   string
+	Query  string
 	Auth   string
 	Body   []byte
 }
@@ -24,6 +25,7 @@ func newTestClient(t *testing.T, status int, respBody any, record *recordedReque
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		record.Method = r.Method
 		record.Path = r.URL.Path
+		record.Query = r.URL.RawQuery
 		record.Auth = r.Header.Get("Authorization")
 		if r.Body != nil {
 			body, _ := io.ReadAll(r.Body)
